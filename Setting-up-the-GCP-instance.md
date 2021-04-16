@@ -10,8 +10,8 @@ NGINX is going to sit in front of our docker website, so all traffic will be dir
 * `sudo apt-get install nginx`
 3. Configure NGINX
 * `cd /etc/nginx/sites-enabled/`
-* _Edit the **default** file (in our example, we use vi to edit)_ `sudo vi default`
-* _In the `server` section of this file, put the following:_
+* Edit the **default** file (in our example, we use vi to edit) `sudo vi default`
+* In the `server` section of this file, put the following:
 ```
 server {
         server_name <space separated list of urls you want to use for your website>;
@@ -35,8 +35,8 @@ server {
         }
 }
 ```
-* _Reload NGINX_ `sudo nginx -s reload`
-* _Check everything is running as intended by running:_ `sudo systemctl status nginx`
+* Reload NGINX `sudo nginx -s reload`
+* Check everything is running as intended by running: `sudo systemctl status nginx`
 _You should get an output that looks something like this:_
 ```
 ● nginx.service - A high performance web server and a reverse proxy server
@@ -69,7 +69,7 @@ _At some point you should have bought the domains you intend to you for this web
 * At the top of the page, select `RESERVE STATIC ADDRESS`
 * Give the static address a name and description that makes sense, and then from the `Attached to` drop down menu, select the compute engine VM instance you want to attach this address to
 2. View the list of Compute Engine VM instances, find the instance you just assigned the IP address to, and write down the value in the `External IP` column. This is the static address we will use in our DNS settings.
-3. Log into your account on whatever domain name service provider your bought your domain names from. In our case, we chose [Dynadot][Link-Dynadot], because that's where I currently hoard all my other unused domain names.
+3. Log into your account on whatever domain name service provider your bought your domain names from. In our case, we chose [Dynadot][Link-Dynadot], because that's where I currently hoard all my other unused domain names _like an ancient dragon sleeping on a pile of gold he will never spend_.
 4. Update your DNS settings for the chosen domain names
 * On the domain name entry, modify your DNS settings
 * Change the domain record to `Record Type: A`, and set the `IP Address or Target Host` to the static IP address you wrote down before
@@ -81,10 +81,10 @@ _At some point you should have bought the domains you intend to you for this web
 2. Install Docker by running the following commands:
 * `sudo apt update`
 * `sudo apt upgrade`
-* _Install docker,_ `sudo apt-get install docker.io`
+* Install docker, `sudo apt-get install docker.io`
 3. Configure your docker installation
-* _Set docker to start on system boot,_ `sudo systemctl enable --now docker`
-* _Add your user to the docker group,_ `sudo usermod -aG docker markiantorno`
+* Set docker to start on system boot, `sudo systemctl enable --now docker`
+* Add your user to the docker group, `sudo usermod -aG docker markiantorno`
 4. Pull your docker image `docker pull <image name here>`
 5. Start your docker image `docker run -d -p <port you want to expose>:<port you want to expose> <image name here>`
 6. Execute `docker ps` to ensure your image is up. You should see something that looks like this:
@@ -92,7 +92,7 @@ _At some point you should have bought the domains you intend to you for this web
 CONTAINER ID        IMAGE                            COMMAND                  CREATED             STATUS              PORTS                    NAMES
 e628fe9c7d62        markiantorno/validator-wrapper   "java -server -XX:+U…"   20 hours ago        Up 20 hours         0.0.0.0:3500->3500/tcp   jolly_engelbart
 ```
-7. We verified our container starts and runs as expected, we need to now set an actual name, and make sure it comes up everytime we restart the box.
+7. We verified our container starts and runs as expected, we need to now set an actual name, and make sure it comes up every time we restart the box.
 * Stop the running container `docker stop jolly_engelbart`
 * Start the container with a chosen name, and set it to restart on reboot, `docker run -d -p <port you want to expose>:<port you want to expose> --restart always --name <choose a name for the conatiner> <image name here>`
 * Verify you image is running `docker ps`
@@ -102,7 +102,7 @@ This can be a complicated process. Luckily, there is a tool called certbot we ca
 1. Follow the install instructions [here][Link-CertBotInstallInstructions].
 2. Verify your config file has been updated
 * `cd /etc/nginx/sites-enabled/`
-* _Open the **default** file (in our example, we use vi to edit)_ `sudo vi default`
+* Open the **default** file (in our example, we use vi to edit) `sudo vi default`
 * You should see a bunch of additional settings added by certbot in this file. For the validator-wrapper, our file now looks like this: 
 ```
 server {
@@ -164,10 +164,11 @@ services:
 8. Verify the image is running by executing `docker ps`
 
 #### _BONUS II_ Automating Updates
-We don't want to have to manually go in and type:
+We don't want to have to _manually_ go in and type:
 * `docker pull <image name>:latest`
 * `docker-compose up --build -d`
-every time we want to update the server.
+like a chump every time we want to update the server.
+_We can automate this process._
 
 1. SSH into the compute engine VM, either through the [Google Cloud Console][Link-GoogleCloudConsole], or by installing the [Google Cloud SDK][Link-GoogleCloudSDK] on your local machine.
 2. Create a bash script in the base directory of your compute engine vm containing the following:
