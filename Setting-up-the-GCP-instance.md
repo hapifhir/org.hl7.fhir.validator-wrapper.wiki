@@ -1,4 +1,4 @@
-#### Set-up GCP VM 
+## Setting up the GCP VM with NGINX and Docker
 
 #### Install and Configure NGINX
 NGINX is going to sit in front of our docker website, so all traffic will be directed through it. This is helpful, as we don't want to expose the port, or different instances of the VM to the external world. We just want someone to go to the url for our website, and be seamlessly directed to the correct page.
