@@ -1,7 +1,7 @@
-#### Set up GCP VM 
+#### Set-up GCP VM 
 
-#### Install and configure NGINX
-###### NGINX is going to sit in front of our docker website, so all traffic will be directed through it. This is helpful, as we don't want to expose the port, or different instances of the VM to the external world. We just want someone to go to the url for our website, and be seamlessly directed to the correct page.
+#### Install and Configure NGINX
+NGINX is going to sit in front of our docker website, so all traffic will be directed through it. This is helpful, as we don't want to expose the port, or different instances of the VM to the external world. We just want someone to go to the url for our website, and be seamlessly directed to the correct page.
 
 1. SSH into the compute engine VM, either through the [Google Cloud Console][Link-GoogleCloudConsole], or by installing the [Google Cloud SDK][Link-GoogleCloudSDK] on your local machine.
 2. Install NGINX by running the following commands:
@@ -57,7 +57,12 @@ Apr 15 17:47:06 fhir-validator systemd[1]: Starting A high performance web serve
 Apr 15 17:47:07 fhir-validator systemd[1]: Started A high performance web server and a reverse proxy server.
 ``` 
 
-#### Set up your DNS entries
+###### ...if there is an issue
+1. SSH into the compute engine VM, either through the [Google Cloud Console][Link-GoogleCloudConsole], or by installing the [Google Cloud SDK][Link-GoogleCloudSDK] on your local machine.
+2. Navigate to your log directory `cd /var/log/nginx`
+3. Tail the logs to see what's going on `tail -f *`
+
+#### Set-up Your DNS Entries
 _At some point you should have bought the domains you intend to you for this website. In our case, we own both `fhirvalidator.com` and `fhirvalidator.org`, and we want them to both point to our docker image running on our compute engine instance on Google Cloud._
 1. Set up a static IP address on your compute engine instance.
 * In the [Google Cloud SDK][Link-GoogleCloudSDK], go to `VPC network` -> `External IP addresses`
@@ -70,7 +75,7 @@ _At some point you should have bought the domains you intend to you for this web
 * Change the domain record to `Record Type: A`, and set the `IP Address or Target Host` to the static IP address you wrote down before
 * If you have the option to set `Subdomain Records`, set the `Subdomain` to `www`, the `Record Type` to `A`, and the `IP Address or Target Host` to the static IP address you wrote down before
 
-#### Install and configure Docker
+#### Install and Configure Docker
 
 1. SSH into the compute engine VM, either through the [Google Cloud Console][Link-GoogleCloudConsole], or by installing the [Google Cloud SDK][Link-GoogleCloudSDK] on your local machine.
 2. Install Docker by running the following commands:
@@ -80,10 +85,101 @@ _At some point you should have bought the domains you intend to you for this web
 3. Configure your docker installation
 * _Set docker to start on system boot,_ `sudo systemctl enable --now docker`
 * _Add your user to the docker group,_ `sudo usermod -aG docker markiantorno`
-4. Pull your docker image
+4. Pull your docker image `docker pull <image name here>`
+5. Start your docker image `docker run -d -p <port you want to expose>:<port you want to expose> <image name here>`
+6. Execute `docker ps` to ensure your image is up. You should see something that looks like this:
+```
+CONTAINER ID        IMAGE                            COMMAND                  CREATED             STATUS              PORTS                    NAMES
+e628fe9c7d62        markiantorno/validator-wrapper   "java -server -XX:+U…"   20 hours ago        Up 20 hours         0.0.0.0:3500->3500/tcp   jolly_engelbart
+```
+7. We verified our container starts and runs as expected, we need to now set an actual name, and make sure it comes up everytime we restart the box.
+* Stop the running container `docker stop jolly_engelbart`
+* Start the container with a chosen name, and set it to restart on reboot, `docker run -d -p <port you want to expose>:<port you want to expose> --restart always --name <choose a name for the conatiner> <image name here>`
+* Verify you image is running `docker ps`
 
+#### Configure SSL
+This can be a complicated process. Luckily, there is a tool called certbot we can use to set up SSL.
+1. Follow the install instructions [here][[Link-CertBotInstallInstructions].
+2. Verify your config file has been updated
+* `cd /etc/nginx/sites-enabled/`
+* _Open the **default** file (in our example, we use vi to edit)_ `sudo vi default`
+* You should see a bunch of additional settings added by certbot in this file. For the validator-wrapper, our file now looks like this: 
+```
+server {
+        #listen [::]:80 default_server;
+        #root /var/www/html;
+        #index index.html index.htm index.nginx-debian.html;
+        server_name fhirvalidator.org www.fhirvalidator.org fhirvalidator.com www.fhirvalidator.com;
+        location / {
+                proxy_set_header Host $host;
+                proxy_pass http://localhost:3500/;
+                proxy_redirect off;
+                access_log /var/log/nginx/validator.log;
+        }
+    listen 443 ssl; # managed by Certbot
+    ssl_certificate /etc/letsencrypt/live/fhirvalidator.org/fullchain.pem; # managed by Certbot
+    ssl_certificate_key /etc/letsencrypt/live/fhirvalidator.org/privkey.pem; # managed by Certbot
+    include /etc/letsencrypt/options-ssl-nginx.conf; # managed by Certbot
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem; # managed by Certbot
+}
+server {
+    if ($host = www.fhirvalidator.org) {
+        return 301 https://$host$request_uri;
+    } # managed by Certbot
+    if ($host = www.fhirvalidator.com) {
+        return 301 https://$host$request_uri;
+    } # managed by Certbot
+    if ($host = fhirvalidator.com) {
+        return 301 https://$host$request_uri;
+    } # managed by Certbot
+    if ($host = fhirvalidator.org) {
+        return 301 https://$host$request_uri;
+    } # managed by Certbot
+        listen 80 default_server;
+        server_name fhirvalidator.org www.fhirvalidator.org fhirvalidator.com www.fhirvalidator.com;
+    return 404; # managed by Certbot
+}
+```
 
+#### **BONUS** Setup docker-compose
+Previously, we set up our docker instance to run with an exposed port, and restart every time the host machine reboots. This can also be done using [docker-compose][[Link-DockerCompose].
+1. In the root of your project (same level as your Dockerfile), create a file named `docker-compose.yml`
+2. In this file, we want to define the image name, tell it to restart always, and set the exposed port. For example, here is the docker-compose.yml file we use in the validator-wrapper project:
+```
+version: '3'
+services:
+  validator:
+    image: markiantorno/validator-wrapper
+    restart: always
+    ports:
+      - 3500:3500
+```
+3. Compile your project, and publish the new docker image containing the docker-compose.yml file.
+4. SSH into the compute engine VM, either through the [Google Cloud Console][Link-GoogleCloudConsole], or by installing the [Google Cloud SDK][Link-GoogleCloudSDK] on your local machine.
+5. Install docker-compose `sudo apt install docker-compose`
+6. Stop your currently running image
+* Execute `docker ps` to see the list of running images
+* From that list, find the name of your image, and stop it by running `docker stop <image name here>`
+7. Start the image using docker-compose by running `docker-compose up --build -d`
+8. Verify the image is running by executing `docker ps`
+
+#### _BONUS II_ Automating Updates
+We don't want to have to manually go in and type:
+* `docker pull <image name>:latest`
+* `docker-compose up --build -d`
+every time we want to update the server.
+
+1. SSH into the compute engine VM, either through the [Google Cloud Console][Link-GoogleCloudConsole], or by installing the [Google Cloud SDK][Link-GoogleCloudSDK] on your local machine.
+2. Create a bash script in the base directory of your compute engine vm containing the following:
+```
+#!/bin/bash
+docker pull markiantorno/validator-wrapper:latest &&docker-compose up --build -d
+```
+3. Configure your CI/CD process to log in and run this command when you want a new image pulled and run. **Or**, if you cannot give access to your pipeline, setup a cron job on the compute engine instance to run the script every day at a set time to pull the latest version and update.
 
 [Link-GoogleCloudConsole]: https://console.cloud.google.com/
 [Link-GoogleCloudSDK]: https://cloud.google.com/sdk
 [Link-Dynadot]: https://www.dynadot.com/
+[Link-CertBot]: https://certbot.eff.org/
+[Link-CertBotInstallInstructions]: https://certbot.eff.org/lets-encrypt/ubuntufocal-nginx
+[Link-DockerCompose]: https://docs.docker.com/compose/
