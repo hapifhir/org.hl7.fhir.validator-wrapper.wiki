@@ -99,7 +99,7 @@ e628fe9c7d62        markiantorno/validator-wrapper   "java -server -XX:+U…"   
 
 #### Configure SSL
 This can be a complicated process. Luckily, there is a tool called certbot we can use to set up SSL.
-1. Follow the install instructions [here][[Link-CertBotInstallInstructions].
+1. Follow the install instructions [here][Link-CertBotInstallInstructions].
 2. Verify your config file has been updated
 * `cd /etc/nginx/sites-enabled/`
 * _Open the **default** file (in our example, we use vi to edit)_ `sudo vi default`
@@ -142,7 +142,7 @@ server {
 ```
 
 #### **BONUS** Setup docker-compose
-Previously, we set up our docker instance to run with an exposed port, and restart every time the host machine reboots. This can also be done using [docker-compose][[Link-DockerCompose].
+Previously, we set up our docker instance to run with an exposed port, and restart every time the host machine reboots. This can also be done using [docker-compose][Link-DockerCompose].
 1. In the root of your project (same level as your Dockerfile), create a file named `docker-compose.yml`
 2. In this file, we want to define the image name, tell it to restart always, and set the exposed port. For example, here is the docker-compose.yml file we use in the validator-wrapper project:
 ```
